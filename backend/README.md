@@ -34,11 +34,18 @@ backend/
    pip install -r requirements.txt
    ```
 
-3. Create your local env file:
+3. Create your local env file and set a real secret key (the placeholder
+   in `.env.example` is not safe to run with — it's public, in git):
 
    ```bash
    cp .env.example .env
+   python3 -c "import secrets; print(secrets.token_hex(32))"
+   # paste the output as SECRET_KEY= in .env
    ```
+
+   If `SECRET_KEY` (or any other required variable) is missing from `.env`,
+   the app will refuse to start and tell you exactly which variable is
+   missing, instead of failing later in a confusing way.
 
 4. Run the dev server:
 
