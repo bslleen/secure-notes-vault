@@ -9,7 +9,7 @@ from app.config import settings
 from app.database import engine
 from app.models import Base
 from app.models import access_token, attachment, note, user  # noqa: F401 - registers tables on Base
-from app.routes import attachments, auth, health, notes, users
+from app.routes import admin, attachments, auth, health, notes, users
 
 logger = logging.getLogger("app")
 
@@ -40,6 +40,7 @@ app.include_router(auth.router, prefix="/auth", tags=["auth"])
 app.include_router(users.router, tags=["users"])
 app.include_router(notes.router)
 app.include_router(attachments.router)
+app.include_router(admin.router)
 
 
 @app.exception_handler(Exception)

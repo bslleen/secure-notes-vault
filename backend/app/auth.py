@@ -78,3 +78,7 @@ auth_backend = AuthenticationBackend(
 fastapi_users = FastAPIUsers[User, uuid.UUID](get_user_manager, [auth_backend])
 
 current_active_user = fastapi_users.current_user(active=True)
+# 401 if not logged in at all, 403 if logged in but is_superuser is False --
+# no self-service path sets is_superuser (UserCreate doesn't expose it),
+# so this can only ever be true for an account promoted directly in the DB.
+current_superuser = fastapi_users.current_user(active=True, superuser=True)
