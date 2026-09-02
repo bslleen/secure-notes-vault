@@ -1,6 +1,7 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from app.auth import auth_backend, fastapi_users
+from app.rate_limit import rate_limit_login
 from app.schemas.user import UserCreate, UserRead
 
 router = APIRouter()
@@ -13,4 +14,10 @@ router.include_router(fastapi_users.get_register_router(UserRead, UserCreate))
 # library-provided: login runs UserManager.authenticate() then
 # DatabaseStrategy.write_token(); logout runs DatabaseStrategy.destroy_token(),
 # which deletes the matching access_token row.
-router.include_router(fastapi_users.get_auth_router(auth_backend), prefix="/cookie")
+# rate_limit_login caps login attempts at 5 per IP per 15 minutes to close
+# the brute-force path; it no-ops on logout (see app/rate_limit.py).
+router.include_router(
+    fastapi_users.get_auth_router(auth_backend),
+    prefix="/cookie",
+    dependencies=[Depends(rate_limit_login)],
+)

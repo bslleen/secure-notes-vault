@@ -8,6 +8,7 @@ from app.auth import current_active_user
 from app.database import get_db
 from app.models.note import Note
 from app.models.user import User
+from app.rate_limit import note_creation_limiter
 from app.schemas.note import NoteCreate, NoteRead, NoteUpdate
 
 router = APIRouter(prefix="/notes", tags=["notes"])
@@ -29,6 +30,9 @@ async def create_note(
     user: User = Depends(current_active_user),
     db: AsyncSession = Depends(get_db),
 ) -> Note:
+    # 50/hour per user: generous for real use, but an unlimited note-create
+    # endpoint is a standing invitation for spam/scripted abuse.
+    note_creation_limiter.check(f"user:{user.id}")
     note = Note(owner_id=user.id, title=payload.title, body=payload.body)
     db.add(note)
     await db.commit()
