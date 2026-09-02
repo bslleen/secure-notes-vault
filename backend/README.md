@@ -116,3 +116,55 @@ each claim):
 
 A SQLite file (`vault.db`) will be created automatically in `backend/` on
 first run — it's gitignored, so each developer gets their own local copy.
+
+## Deployment (Render)
+
+**Live URL:** _not deployed yet — fill in after your first deploy, e.g.
+`https://secure-notes-vault.onrender.com`_
+
+Deployed on [Render](https://render.com) using the `render.yaml` Blueprint
+at the repo root, which declares the service, build/start commands, and
+which env vars it needs — without any real secret value ever living in
+that file or in git.
+
+### First-time setup (one-time, do this in the Render dashboard)
+
+1. Push this repo to GitHub (already done).
+2. In the Render dashboard: **New → Blueprint**, connect the `bslleen/mx20`
+   GitHub repo. Render reads `render.yaml` automatically.
+3. Click **Apply**. Render provisions one free web service (`secure-notes-vault`)
+   built from `backend/`.
+4. Env vars come from `render.yaml`:
+   - `APP_ENV=production`, `DATABASE_URL=sqlite:///./vault.db` — plain
+     values, safe to commit since they contain no secret.
+   - `SECRET_KEY` — declared with `generateValue: true`. Render generates a
+     random value itself and stores it as an encrypted env var on the
+     service; it's never written to `render.yaml`, never typed by you,
+     and never appears in this repo.
+5. Once the build finishes, copy the assigned `*.onrender.com` URL from
+   the dashboard into the "Live URL" line above.
+
+### Redeploying
+
+Render redeploys automatically on every push to `main`. To trigger one
+manually: **Dashboard → secure-notes-vault → Manual Deploy → Deploy latest
+commit**.
+
+### Known limitation at this stage
+
+Render's free tier uses an **ephemeral disk** — every redeploy wipes the
+filesystem, which resets the SQLite database (all signed-up users are
+lost). Fine for proving HTTPS/auth work over a real network; before this
+has real users, swap `DATABASE_URL` for a managed Postgres instance
+instead of SQLite-on-disk.
+
+### Why HTTPS is automatic here
+
+Render terminates TLS at its edge for every `*.onrender.com` service using
+a certificate from [Let's Encrypt](https://letsencrypt.org/how-it-works/):
+Render's infrastructure proves domain ownership to Let's Encrypt via the
+ACME protocol, gets a free short-lived certificate issued, and renews it
+automatically before it expires — no manual cert purchase, upload, or
+renewal, and no config in this repo. Plain HTTP requests to the service are
+redirected to HTTPS by default. The app itself only ever speaks plain HTTP
+on `$PORT` internally; Render's edge is what makes the public URL HTTPS.
