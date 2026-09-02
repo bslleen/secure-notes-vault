@@ -17,12 +17,15 @@ backend/
     models/
       user.py           # User table (fastapi-users-owned columns)
       access_token.py    # Session table — one row per active login
+      note.py            # Note table (owner_id FK -> user.id)
     schemas/
       user.py           # Pydantic read/create/update shapes for User
+      note.py            # Pydantic read/create/update shapes for Note
     routes/
       health.py        # GET /health
       auth.py            # POST /auth/register, /auth/cookie/login, /auth/cookie/logout
       users.py           # GET /users/me (protected)
+      notes.py           # Notes CRUD, scoped to the logged-in user (protected)
   requirements.txt
   .env.example
 ```
@@ -70,6 +73,31 @@ each claim):
   HTTPS; `samesite="lax"` withholds the cookie on cross-site requests
   (blocks the standard CSRF pattern of another site silently POSTing to
   this API using your session).
+
+## Notes
+
+Private, per-user notes. Every route requires a session (`current_active_user`)
+and every query is scoped to `Note.owner_id == user.id` — there is no
+"get any note by id" path in this codebase.
+
+```bash
+# create
+curl -b cookies.txt -X POST http://127.0.0.1:8000/notes \
+  -H "Content-Type: application/json" \
+  -d '{"title":"First note","body":"..."}'
+
+# list your own notes
+curl -b cookies.txt http://127.0.0.1:8000/notes
+
+# get / update / delete one (only works if you own it)
+curl -b cookies.txt http://127.0.0.1:8000/notes/<note_id>
+curl -b cookies.txt -X PUT http://127.0.0.1:8000/notes/<note_id> -d '{"body":"..."}'
+curl -b cookies.txt -X DELETE http://127.0.0.1:8000/notes/<note_id>
+```
+
+Trying to read/update/delete another user's note (or one that doesn't
+exist) returns **404**, not 403 — a 403 would confirm the id belongs to
+someone else, so both cases look identical from the outside.
 
 ## Run it locally
 
