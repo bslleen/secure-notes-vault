@@ -1,8 +1,8 @@
 # Secure Notes Vault — Backend
 
 FastAPI + SQLite backend for the Secure Notes Vault learning project.
-No authentication yet — this phase is just the project skeleton and a
-health check.
+Auth is handled by [fastapi-users](https://fastapi-users.github.io/fastapi-users/)
+— see "Auth" below for what it does and how.
 
 ## Project structure
 
@@ -11,13 +11,65 @@ backend/
   app/
     main.py          # FastAPI app, wires everything together
     config.py         # Settings loaded from environment / .env
-    database.py        # SQLAlchemy engine, session, get_db() dependency
-    models/            # SQLAlchemy models (empty for now — shared Base only)
+    database.py        # Async SQLAlchemy engine, session, get_db() dependency
+    auth.py             # fastapi-users wiring: UserManager, cookie transport,
+                         # DB-backed session strategy
+    models/
+      user.py           # User table (fastapi-users-owned columns)
+      access_token.py    # Session table — one row per active login
+    schemas/
+      user.py           # Pydantic read/create/update shapes for User
     routes/
       health.py        # GET /health
+      auth.py            # POST /auth/register, /auth/cookie/login, /auth/cookie/logout
+      users.py           # GET /users/me (protected)
   requirements.txt
   .env.example
 ```
+
+## Auth
+
+Sign up, log in, log out, and a protected test route — all wired through
+`fastapi-users` rather than hand-rolled:
+
+```bash
+# sign up
+curl -X POST http://127.0.0.1:8000/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"email":"you@example.com","password":"..."}'
+
+# log in — sets an httpOnly session cookie in the jar
+curl -c cookies.txt -X POST http://127.0.0.1:8000/auth/cookie/login \
+  --data-urlencode "username=you@example.com" \
+  --data-urlencode "password=..."
+
+# call the protected route
+curl -b cookies.txt http://127.0.0.1:8000/users/me
+
+# log out — deletes the session server-side; the same cookie stops working
+curl -b cookies.txt -X POST http://127.0.0.1:8000/auth/cookie/logout
+```
+
+What the library is doing, concretely (see `app/auth.py` for the source of
+each claim):
+
+- **Passwords**: hashed with Argon2 the moment `POST /auth/register` is
+  handled (`fastapi_users.manager.BaseUserManager.create`), before the row
+  is ever written. Only `hashed_password` reaches the `user` table or logs
+  — the plaintext value is never assigned anywhere else. Login timing is
+  constant-time-ish on purpose: even a nonexistent email still runs the
+  hasher, so response time can't be used to enumerate registered emails.
+- **Sessions**: `DatabaseStrategy` — login writes a random token
+  (`secrets.token_urlsafe()`) plus your user id into the `access_token`
+  table; the cookie holds only that token, not any user data. Every
+  protected request looks the token up in that table. Logout deletes the
+  row, so the same cookie is immediately rejected afterward.
+- **Cookie flags** (`app/auth.py`, `cookie_transport`): `httponly=True`
+  blocks JS from ever reading the cookie (mitigates token theft via XSS);
+  `secure` is on outside local dev, so the cookie is only ever sent over
+  HTTPS; `samesite="lax"` withholds the cookie on cross-site requests
+  (blocks the standard CSRF pattern of another site silently POSTing to
+  this API using your session).
 
 ## Run it locally
 

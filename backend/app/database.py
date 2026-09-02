@@ -1,24 +1,18 @@
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.config import settings
 
-# check_same_thread=False is only needed for SQLite: it lets the connection
-# be used across the different threads FastAPI's request handling can use.
-# It's a no-op / not passed for other database backends.
-connect_args = (
-    {"check_same_thread": False} if settings.database_url.startswith("sqlite") else {}
-)
+# fastapi-users' database adapter is async-only, so the engine has to be
+# async too. SQLite's async driver is aiosqlite; swap the URL scheme so
+# SQLAlchemy picks it instead of the sync pysqlite driver.
+database_url = settings.database_url.replace("sqlite://", "sqlite+aiosqlite://", 1)
 
-engine = create_engine(settings.database_url, connect_args=connect_args)
-SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+engine = create_async_engine(database_url)
+AsyncSessionLocal = async_sessionmaker(engine, expire_on_commit=False)
 
 
-def get_db():
+async def get_db():
     """FastAPI dependency: yields one DB session per request and always
     closes it afterwards, even if the request handler raises."""
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+    async with AsyncSessionLocal() as session:
+        yield session
