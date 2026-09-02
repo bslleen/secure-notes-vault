@@ -15,3 +15,7 @@ services:
         value: sqlite:///./vault.db
       - key: SECRET_KEY
         generateValue: true
+      # No frontend deployed yet. This intentionally allows no real origin
+      # until it's updated to the frontend's actual deployed URL.
+      - key: FRONTEND_ORIGIN
+        value: http://localhost:5173

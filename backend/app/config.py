@@ -14,6 +14,12 @@ class Settings(BaseSettings):
     app_env: str = "development"
     database_url: str = "sqlite:///./vault.db"
 
+    # No frontend exists yet — this is a placeholder for local dev
+    # (Vite's default port). Update to the real deployed frontend origin
+    # once one exists. Never "*": this app uses cookie auth, and browsers
+    # refuse "*" combined with credentialed requests anyway (see app/main.py).
+    frontend_origin: str = "http://localhost:5173"
+
     # Signs auth tokens/sessions (used starting next phase). No default:
     # a fallback key here would silently make every deployment that forgot
     # to set one share the same forgeable secret.
