@@ -47,6 +47,22 @@ async def list_notes(
     return list(result.scalars().all())
 
 
+@router.get("/search", response_model=list[NoteRead])
+async def search_notes(
+    q: str,
+    user: User = Depends(current_active_user),
+    db: AsyncSession = Depends(get_db),
+) -> list[Note]:
+    # `q` is bound as a parameter value by the ORM, never spliced into SQL
+    # text — see the injection-prevention writeup for what that changes.
+    result = await db.execute(
+        select(Note)
+        .where(Note.owner_id == user.id, Note.title.ilike(f"%{q}%"))
+        .order_by(Note.updated_at.desc())
+    )
+    return list(result.scalars().all())
+
+
 @router.get("/{note_id}", response_model=NoteRead)
 async def get_note(
     note_id: uuid.UUID,
