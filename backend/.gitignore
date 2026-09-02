@@ -11,3 +11,6 @@ __pycache__/
 *.db
 *.sqlite
 *.sqlite3
+
+# user-uploaded files — never belongs in git, same reasoning as .env
+uploads/
