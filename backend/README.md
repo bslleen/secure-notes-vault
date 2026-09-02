@@ -119,8 +119,7 @@ first run — it's gitignored, so each developer gets their own local copy.
 
 ## Deployment (Render)
 
-**Live URL:** _not deployed yet — fill in after your first deploy, e.g.
-`https://secure-notes-vault.onrender.com`_
+**Live URL:** https://secure-notes-vault-g8ip.onrender.com
 
 Deployed on [Render](https://render.com) using the `render.yaml` Blueprint
 at the repo root, which declares the service, build/start commands, and
@@ -160,11 +159,17 @@ instead of SQLite-on-disk.
 
 ### Why HTTPS is automatic here
 
-Render terminates TLS at its edge for every `*.onrender.com` service using
-a certificate from [Let's Encrypt](https://letsencrypt.org/how-it-works/):
-Render's infrastructure proves domain ownership to Let's Encrypt via the
-ACME protocol, gets a free short-lived certificate issued, and renews it
-automatically before it expires — no manual cert purchase, upload, or
-renewal, and no config in this repo. Plain HTTP requests to the service are
-redirected to HTTPS by default. The app itself only ever speaks plain HTTP
-on `$PORT` internally; Render's edge is what makes the public URL HTTPS.
+Render terminates TLS at its edge for every `*.onrender.com` service.
+Checked directly against the live cert (`openssl s_client` against
+`secure-notes-vault-g8ip.onrender.com:443`): it's issued by **Google Trust
+Services** for the shared `onrender.com` domain, short-lived (~3 months)
+and auto-renewed — not Let's Encrypt, which is what an earlier draft of
+this doc assumed. (Adding a *custom* domain to a Render service does use
+Let's Encrypt via ACME, per Render's docs — this project just isn't using
+a custom domain.) Either way the mechanism is the same idea: an automated
+CA proves domain ownership and issues/renews a cert with no manual
+purchase, upload, or renewal, and no config in this repo. Plain HTTP
+requests are redirected to HTTPS by default (verified: `curl -I
+http://secure-notes-vault-g8ip.onrender.com/health` returns `301` to the
+`https://` URL). The app itself only ever speaks plain HTTP on `$PORT`
+internally; Render's edge is what makes the public URL HTTPS.
