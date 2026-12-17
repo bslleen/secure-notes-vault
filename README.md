@@ -9,7 +9,7 @@ A REST API for private notes, built with FastAPI and written with security in mi
 ## Features
 
 - **Accounts:** register, log in and log out with [fastapi-users](https://fastapi-users.github.io/fastapi-users/). Passwords are hashed with Argon2. Sessions are random tokens stored server-side in an httpOnly, `SameSite=Lax` cookie, so logging out invalidates them immediately.
-- **Private notes:** create, read, update, delete and search notes. Every query is scoped to the logged-in user. Asking for someone else's note returns `404`, the same as a note that doesn't exist, so ids can't be probed.
+- **Private notes:** create, read, update and delete notes, and search them by title. Every query is scoped to the logged-in user. Asking for someone else's note returns `404`, the same as a note that doesn't exist, so ids can't be probed.
 - **Image attachments:** up to 5 MB per file. The type is detected from the file's bytes (JPEG, PNG, GIF), not trusted from the client's `Content-Type`.
 - **Rate limiting:** 5 login attempts per 15 minutes, 50 new notes per hour.
 - **Hardening:** an explicit CORS allow-list, generic error messages for clients with full details kept in server logs, an admin statistics endpoint gated by a server-side superuser check, and a startup check that refuses to run without a `SECRET_KEY`.
@@ -27,7 +27,7 @@ Python · FastAPI · SQLAlchemy (async) · SQLite · fastapi-users · Pydantic �
 | `POST` | `/auth/cookie/logout` | Log out (deletes the session) |
 | `GET` | `/users/me` | Current user |
 | `GET` `POST` | `/notes` | List or create notes |
-| `GET` | `/notes/search` | Search your notes |
+| `GET` | `/notes/search` | Search your notes by title |
 | `GET` `PUT` `DELETE` | `/notes/{note_id}` | Read, update or delete a note |
 | `GET` `POST` | `/notes/{note_id}/attachments` | List or upload attachments |
 | `GET` | `/notes/{note_id}/attachments/{attachment_id}` | Download an attachment |
